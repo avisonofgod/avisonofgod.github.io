@@ -22,6 +22,7 @@ import letras
 import strong_es                                     # noqa: E402
 import import_es_version as imp_es                   # noqa: E402
 import slugs                                         # noqa: E402
+import translit                                      # noqa: E402
 import wlc                                           # noqa: E402
 
 WLC_DIR = os.path.join(RAIZ, "data", "morphhb", "wlc")
@@ -63,6 +64,36 @@ class TestParserHebreo(unittest.TestCase):
 
     def test_strip_marks(self):
         self.assertEqual(wlc.strip_marks("בְּרֵאשִׁ֖ית בָּרָ֣א"), "בראשית ברא")
+
+
+class TestTranslit(unittest.TestCase):
+    """Fonética académica: se deriva del texto vocalizado, nunca se inventa."""
+
+    def test_bereshit_1_1(self):
+        he = "בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים אֵ֥ת הַשָּׁמַ֖יִם וְאֵ֥ת הָאָֽרֶץ׃"
+        self.assertEqual(translit.verse(he),
+                         ["bərešit", "bara", "ʾelohim", "ʾet", "hašamayim", "wəʾet", "haʾareṣ."])
+
+    def test_paralela_a_las_palabras(self):
+        he = "שְׁמַ֖ע יִשְׂרָאֵ֑ל יְהוָ֥ה אֱלֹהֵ֖ינוּ יְהוָ֥ה ׀ אֶחָֽד׃"
+        tr = translit.verse(he)
+        self.assertEqual(len(tr), len(he.split()), "misma longitud que he.split()")
+        self.assertEqual(tr[0], "šəma")
+        self.assertEqual(tr[1], "yiśraʾel", "šin sin punto = ś")
+        self.assertEqual(tr[2], "Adonai", "tetragrámaton")
+        self.assertEqual(tr[5], "", "paseq: hueco conservado")
+        self.assertEqual(tr[6], "ʾeḥad.")
+
+    def test_letras_academicas(self):
+        self.assertEqual(translit.translit("חָ֫יִם"), "ḥayim")
+        self.assertEqual(translit.translit("ט֑וֹב"), "ṭov")
+        self.assertEqual(translit.translit("צֶ֫דֶק"), "ṣedeq")
+        self.assertEqual(translit.translit("קֹ֖דֶשׁ"), "qodeš")
+
+    def test_maqqef_y_sin_hebreo_residual(self):
+        self.assertEqual(translit.translit("עַל־פְּנֵ֣י"), "ʿal-pənei")
+        for tr in translit.verse("וְהָאָ֗רֶץ הָיְתָ֥ה תֹ֨הוּ֙ וָבֹ֔הוּ"):
+            self.assertFalse(any("\u0590" <= c <= "\u05ff" for c in tr), tr)
 
 
 class TestCatalogo(unittest.TestCase):

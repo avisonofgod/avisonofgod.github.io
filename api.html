@@ -72,6 +72,7 @@ curl -s -o /dev/null -w "%{http_code}\n" https://avisonofgod.github.io/v1/he/gen
     { "n": 1,
       "he": "בְּרֵאשִׁ֖ית בָּרָ֣א אֱלֹהִ֑ים אֵ֥ת הַשָּׁמַ֖יִם וְאֵ֥ת הָאָֽרֶץ׃",
       "he_plain": "בראשית ברא אלהים את השמים ואת הארץ",
+      "tr": ["bərešit", "bara", "ʾelohim", "ʾet", "hašamayim", "wəʾet", "haʾareṣ."],
       "hw": ["בְּרֵאשִׁ֖ית", "בָּרָ֣א", "אֱלֹהִ֑ים", "אֵ֥ת", "הַשָּׁמַ֖יִם", "וְאֵ֥ת", "הָאָֽרֶץ׃"],
       "hs": ["H7225", "H1254", "H430", "H853", "H8064", "H853", "H776"] },
     { "n": 5, "he": "…", "he_plain": "…", "marker": "פ" }
@@ -80,7 +81,11 @@ curl -s -o /dev/null -w "%{http_code}\n" https://avisonofgod.github.io/v1/he/gen
 }</code></pre>
   <ul>
     <li><code>he</code>: texto del códice con niqqud y te'amim, en <strong>NFC</strong>.</li>
-    <li><code>he_plain</code>: el mismo texto sin signos (búsqueda, comparación, transliteración).</li>
+    <li><code>he_plain</code>: el mismo texto sin signos (búsqueda, comparación).</li>
+    <li><code>tr</code>: <strong>fonética académica</strong> de cada palabra, en paralelo a
+        <code>he.split(" ")</code> (misma longitud y orden; el paseq <code>׀</code> queda como
+        <code>""</code>). Transliteración SBL simplificada del texto vocalizado: <code>ḥ ṭ ṣ q š ś ʿ ʾ ə</code>,
+        sheva mudo, mater lectionis resuelta y el tetragrámaton como <em>Adonai</em>. No es traducción.</li>
     <li><code>marker</code>: marca de párrafo del códice: <code>פ</code> (petuĥá) o <code>ס</code> (setumá).</li>
     <li><code>hw</code>: <strong>las palabras del versículo</strong>; al unirlas con un espacio se obtiene
         <code>he</code> exactamente (así cada palabra es tocable).</li>

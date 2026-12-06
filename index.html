@@ -99,6 +99,14 @@ ol.verses li:target, ol.verses li.hit { background: var(--mark); }
 .he { direction: rtl; text-align: right; font-family: "Times New Roman", "Ezra SIL", "SBL Hebrew", serif;
       font-size: var(--hi); line-height: 1.85; color: var(--he); }
 .he .marker { color: var(--muted); font-size: .7em; }
+/* Fonética académica bajo cada palabra: ruby nativo, letra chica y en el mismo flujo RTL. */
+.he ruby.pw { ruby-position: under; ruby-align: center; }
+.he ruby.pw rt { font-size: .46em; line-height: 1; color: var(--muted); font-weight: 400;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: .01em;
+  white-space: nowrap; }
+/* el ruby ocupa una línea más: se da aire para que no se pisen los renglones */
+body:not(.no-tr) .he { line-height: 2.6; }
+body.no-tr .he rt { display: none; }
 /* Palabra palpable: al pasar el cursor o hacer clic se pinta ella y su traducción. */
 .w { cursor: pointer; border-radius: 3px; padding: 0 1px; }
 .w:hover { background: var(--accent-soft); }
@@ -157,6 +165,8 @@ footer a { color: var(--accent); }
   </div>
   <button class="tool icono" id="nk" aria-pressed="true" title="Mostrar u ocultar niqqud y te'amim"
           aria-label="Mostrar u ocultar niqqud y te'amim">בָּ</button>
+  <button class="tool icono" id="tr" aria-pressed="true" title="Mostrar u ocultar la fonética bajo el hebreo"
+          aria-label="Mostrar u ocultar la fonética bajo el hebreo">ʾa</button>
   <button class="tool icono" id="rnd" title="Versículo al azar" aria-label="Versículo al azar">⚄</button>
   <section class="letras" id="letras" aria-live="polite" hidden></section>
 </header>
@@ -205,7 +215,7 @@ footer a { color: var(--accent); }
 "use strict";
 /* Lector del Tanaj — sin dependencias: la API estática del repo es el backend. */
 const $ = (s) => document.querySelector(s);
-const state = { idx: null, slug: "bereshit", chapter: 1, mode: "both", niqqud: true,
+const state = { idx: null, slug: "bereshit", chapter: 1, mode: "both", niqqud: true, tr: true,
                 books: {}, cache: {}, search: {}, searching: false };
 
 const NIQ = /[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g;
@@ -336,17 +346,22 @@ function spanW(txt, id, i, clase) {
 /* Hebreo: cada palabra en sus componentes (בְּ + רֵאשִׁית), tal como vienen en `hx`.
    Solo los versículos de la versión propia עבדיהו traen `hw`/`hs`/`hx`. */
 function verseHe(v) {
-  let cuerpo;
-  if (v.hw && v.hw.length) {
-    cuerpo = v.hw.map((w, i) => {
+  const palabras = (state.niqqud ? v.he : v.he_plain).split(" ");
+  const fonetica = v.tr || [];
+  const cuerpo = palabras.map((w, i) => {
+    let dentro;
+    if (v.hw && v.hw.length) {
+      /* Con capa propia cada palabra se parte en sus componentes (בְּ + רֵאשִׁית). */
       const comps = (v.hx && v.hx[i]) || [[w, v.hs && v.hs[i]]];
-      return comps.map((c) => spanW(state.niqqud ? c[0] : sinNiqqud(c[0]), c[1], i)).join("");
-    }).join(" ");
-  } else {
-    /* Sin capa propia la pictografía sigue disponible: basta partir el texto en palabras. */
-    cuerpo = (state.niqqud ? v.he : v.he_plain).split(" ")
-      .map((w, i) => spanW(w, "", i)).join(" ");
-  }
+      dentro = comps.map((c) => spanW(state.niqqud ? c[0] : sinNiqqud(c[0]), c[1], i)).join("");
+    } else {
+      /* Sin capa propia la pictografía sigue disponible: basta partir el texto en palabras. */
+      dentro = spanW(w, "", i);
+    }
+    const t = fonetica[i];
+    /* ruby nativo: el hebreo arriba y su fonética en letra chica debajo, en el flujo RTL. */
+    return t ? "<ruby class='pw'>" + dentro + "<rt>" + esc(t) + "</rt></ruby>" : dentro;
+  }).join(" ");
   return cuerpo + (v.marker ? " <span class='marker'>[" + esc(v.marker) + "]</span>" : "");
 }
 
@@ -520,6 +535,15 @@ $("#nk").addEventListener("click", () => {
   $("#nk").setAttribute("aria-pressed", String(state.niqqud));
   load(state.slug, state.chapter);
 });
+/* Fonética bajo el hebreo: visible por defecto; el botón la oculta y se recuerda. */
+function setTr(on) {
+  state.tr = on;
+  document.body.classList.toggle("no-tr", !on);
+  const b = $("#tr");
+  if (b) b.setAttribute("aria-pressed", String(on));
+  try { localStorage.setItem("tanaj:tr", on ? "1" : "0"); } catch (e) { /* modo privado */ }
+}
+$("#tr").addEventListener("click", () => setTr(!state.tr));
 $("#prev").onclick = () => go(-1);
 $("#next").onclick = () => go(1);
 function go(d) {
@@ -632,7 +656,13 @@ document.addEventListener("click", (e) => {
   const n = +((c || l).dataset.copy || (c || l).dataset.link);
   const li = e.target.closest("li");
   const texto = (sel) => { const n = li.querySelector(sel); return n.innerText || n.textContent || ""; };
-  const he = texto(".he"), es = texto(".es");
+  /* El hebreo se copia por componentes y sin la fonética del ruby: una palabra se une a su prefijo. */
+  const grupos = new Map();
+  li.querySelectorAll(".he .w").forEach((w) => {
+    const k = w.dataset.i;
+    grupos.set(k, (grupos.get(k) || "") + w.textContent);
+  });
+  const he = Array.from(grupos.values()).join(" "), es = texto(".es");
   const ref = book().he + " " + state.chapter + ":" + n + " [" + book().es + " " + state.chapter + ":" + n + "]";
   if (l) {
     const url = location.origin + location.pathname + "#/" + state.slug + "/" + state.chapter + "/" + n;
@@ -668,6 +698,7 @@ async function boot() {
   try {
     cargarLetras();
     alturaCabecera();
+    try { setTr(localStorage.getItem("tanaj:tr") !== "0"); } catch (e) { setTr(true); }
     addEventListener("resize", alturaCabecera);
     state.idx = await getJSON("v1/index.json");
     state.idx.books.forEach((b) => { state.books[b.slug] = b; });

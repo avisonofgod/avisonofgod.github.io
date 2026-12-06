@@ -32,6 +32,7 @@ import curated                                  # noqa: E402
 import es_verses
 import letras                                # noqa: E402
 import slugs                                    # noqa: E402
+import translit                                 # noqa: E402
 import wlc                                      # noqa: E402
 
 # Capa propia de relación palabra hebrea <-> traducción (build/strong_es.py).
@@ -233,6 +234,7 @@ def build(args):
                     "lang": "he",
                     "source": "Westminster Leningrad Codex (morphhb, CC BY 4.0)",
                     "verses": [{"n": v["n"], "he": v["he"], "he_plain": v["he_plain"],
+                                "tr": translit.verse(v["he"]),
                                 **_bloque_he(st_cap, v["n"], v["he"]),
                                 **({"marker": v["marker"]} if v.get("marker") else {})}
                                for v in verses],

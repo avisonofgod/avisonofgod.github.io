@@ -23,6 +23,12 @@ const chk = (cond, label, detail) => {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 // comparación robusta: sin niqqud/te'amim (el orden de signos no debe romper la prueba)
 const letters = (s) => (s || "").replace(/[\u0591-\u05bd\u05bf\u05c1\u05c2\u05c4\u05c5\u05c7]/g, "");
+// texto del bloque sin la fonética (<rt>): el hebreo sigue siendo el mismo
+const hebreo = (el) => {
+  const c = el.cloneNode(true);
+  c.querySelectorAll("rt").forEach((r) => r.remove());
+  return c.textContent;
+};
 
 async function boot() {
   const dom = new JSDOM(html, {
@@ -72,7 +78,7 @@ async function boot() {
   chk($("#titulo").textContent === "Génesis 1", "abre en Génesis 1", $("#titulo").textContent);
   let rows = $$("#verses li");
   chk(rows.length === 31, "Génesis 1 trae 31 versículos", rows.length);
-  chk(letters(rows[0].querySelector(".he").textContent).includes("בראשית ברא אלהים"), "primer versículo con hebreo");
+  chk(letters(hebreo(rows[0].querySelector(".he"))).includes("בראשית ברא אלהים"), "primer versículo con hebreo");
   chk(/En el principio creó אלהים/i.test(rows[0].querySelector(".es").textContent), "y su español (RV1909 + enmienda)");
   chk((rows[0].querySelector(".es small.ver") || {}).textContent === "v1.0",
       "versículo marcado con la versión", (rows[0].querySelector(".es small.ver") || {}).textContent);
@@ -94,7 +100,7 @@ async function boot() {
   w.location.hash = "#/devarim/6";
   await wait(400);
   const v4 = $$("#verses li")[3];
-  chk(letters(v4.querySelector(".he").textContent).startsWith("שמע ישראל"), "Devarim 6:4 en hebreo (Shemá)", letters(v4.querySelector(".he").textContent).slice(0, 22));
+  chk(letters(hebreo(v4.querySelector(".he"))).startsWith("שמע ישראל"), "Devarim 6:4 en hebreo (Shemá)", letters(hebreo(v4.querySelector(".he"))).slice(0, 22));
   chk(/Oye, Israel/i.test(v4.querySelector(".es").textContent), "Devarim 6:4 en español", v4.querySelector(".es").textContent.slice(0, 32));
 
   // 7) botones de idioma y niqqud
@@ -440,6 +446,21 @@ async function boot() {
       li9.querySelectorAll(".es .w.marca").length === 0 &&
       li9.querySelectorAll(".he .w.marca").length === 0,
       "sin pareja no se marca nada, solo se muestra la palabra");
+
+  // 23) fonética académica debajo de cada palabra hebrea (ruby) y su control
+  const rubys = Array.from(li1.querySelectorAll(".he ruby.pw"));
+  const rts = rubys.map((r) => (r.querySelector("rt") || {}).textContent);
+  chk(rubys.length === 7, "Gen 1:1: 7 palabras con ruby", rubys.length);
+  chk(rts[0] === "bərešit" && rts[4] === "hašamayim" && rts[6] === "haʾareṣ.",
+      "fonética académica bajo cada palabra", rts.join(" "));
+  chk(rts.every((t) => t && !/[\u0590-\u05ff]/.test(t)), "la fonética no lleva caracteres hebreos");
+  chk(w.Tanaj.state.tr === true && !w.document.body.classList.contains("no-tr"),
+      "fonética visible por defecto");
+  $("#tr").click();
+  chk(w.document.body.classList.contains("no-tr") && $("#tr").getAttribute("aria-pressed") === "false",
+      "el botón oculta la fonética");
+  $("#tr").click();
+  chk(!w.document.body.classList.contains("no-tr"), "y la vuelve a mostrar");
 
   // copiar sigue trayendo el texto completo (los spans no lo rompen)
   li1.querySelector("[data-copy]").dispatchEvent(new w.Event("click", { bubbles: true }));

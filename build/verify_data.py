@@ -76,7 +76,9 @@ def main():
     # 3/4) esquema y calidad por libro
     bad_schema, bad_he, bad_ref = [], [], []
     bad_palabras = []
+    bad_tr = []
     total_he = total_es = 0
+    tr_pal = 0
     he_pal = he_pal_strong = he_pal_letras = es_tok = es_tok_strong = 0
     etiquetados_he, etiquetados_es, con_version = set(), set(), set()
     for book in idx["books"]:
@@ -98,6 +100,19 @@ def main():
                     bad_he.append("%s/%d:%d" % (slug, cap, v["n"]))
                 if not v.get("he_plain"):
                     bad_ref.append("%s/%d:%d" % (slug, cap, v["n"]))
+                tr = v.get("tr")
+                palabras = t.split()
+                if not isinstance(tr, list) or len(tr) != len(palabras):
+                    bad_tr.append("%s/%d:%d (tr != palabras)" % (slug, cap, v["n"]))
+                else:
+                    tr_pal += len(tr)
+                    for he_w, tr_w in zip(palabras, tr):
+                        if any("\u0590" <= c <= "\u05ff" for c in tr_w):
+                            bad_tr.append("%s/%d:%d (hebreo en tr)" % (slug, cap, v["n"]))
+                        elif tr_w and not re.search(r"[A-Za-z]", tr_w):
+                            bad_tr.append("%s/%d:%d (tr sin letras: %r)" % (slug, cap, v["n"], tr_w))
+                        elif not tr_w and any("\u05d0" <= c <= "\u05ea" for c in he_w):
+                            bad_tr.append("%s/%d:%d (tr vacío)" % (slug, cap, v["n"]))
                 ref = "%s/%d:%d" % (slug, cap, v["n"])
                 hw, hs, hx = v.get("hw"), v.get("hs"), v.get("hx")
                 if hw or hs or hx:              # solo los versículos de la versión propia
@@ -144,6 +159,7 @@ def main():
     check(not bad_ref, "hebreo con `he_plain` (búsqueda sin niqqud)", len(bad_ref))
     check(not bad_palabras, "palabras y componentes bien formados (`hw`/`hs`/`hx`, `st`)",
           len(bad_palabras))
+    check(not bad_tr, "fonética (`tr`) paralela a las palabras hebreas", "%d palabras" % tr_pal)
     check(etiquetados_he == etiquetados_es == con_version and con_version,
           "el etiquetado cubre EXACTAMENTE los versículos de la versión propia עבדיהו",
           "he=%d es=%d versión=%d" % (len(etiquetados_he), len(etiquetados_es), len(con_version)))
